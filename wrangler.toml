@@ -11,4 +11,4 @@ run_worker_first = ["/api/*"]
 binding = "DB"
 database_name = "pds-diary"
 # Cloudflare 대시보드에서 D1 데이터베이스를 만든 뒤 나오는 ID (비밀값 아님)
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "36caeb55-fede-4c0f-9b22-e2194e744238"
