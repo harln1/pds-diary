@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan-Do-See 다이어리</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+  <div class="notice" role="note">🔓 지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요</div>
+
+  <header class="wrap top">
+    <div>
+      <p class="eyebrow">Plan · Do · See</p>
+      <h1>계획이 어디서 빗나가는지<br>기록으로 확인하는 다이어리</h1>
+    </div>
+    <div class="top-tools">
+      <button type="button" class="btn ghost" id="themeBtn">🌙 어둡게</button>
+      <a class="btn ghost" id="exportBtn" href="/api/export" download>⬇ 전체 내보내기</a>
+    </div>
+  </header>
+
+  <nav class="wrap tabs" role="tablist" aria-label="단계">
+    <button type="button" role="tab" data-tab="plan" aria-selected="true">1. 계획 <small>Plan</small></button>
+    <button type="button" role="tab" data-tab="do" aria-selected="false">2. 할 일·실행 <small>Do</small></button>
+    <button type="button" role="tab" data-tab="see" aria-selected="false">3. 회고 <small>See</small></button>
+  </nav>
+
+  <main class="wrap">
+    <div class="planbar">
+      <label>지금 보는 계획
+        <select id="planSelect"></select>
+      </label>
+      <button type="button" class="btn" id="newPlanBtn">+ 새 계획</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <!-- 1. 계획 -->
+    <section class="panel" data-panel="plan">
+      <div class="card" id="planCard"></div>
+      <div class="card">
+        <h2>수정 이력</h2>
+        <p class="muted">계획을 고쳐도 최초 계획(v1)은 그대로 남아요.</p>
+        <ol class="revs" id="revList"></ol>
+      </div>
+    </section>
+
+    <!-- 2. 할 일 · 실행 -->
+    <section class="panel" data-panel="do" hidden>
+      <div class="card">
+        <h2>할 일 추가</h2>
+        <form id="taskForm" class="grid-form">
+          <label class="span2">할 일 <input name="title" maxlength="120" required></label>
+          <label>마감일 <input type="date" name="due_date" required></label>
+          <label>우선순위
+            <select name="priority"><option value="1">높음</option><option value="2" selected>보통</option><option value="3">낮음</option></select>
+          </label>
+          <label>예상 시간(분) <input type="number" name="est_minutes" min="0" max="100000" step="5" value="60" required></label>
+          <label>태그 (쉼표로 구분) <input name="tags" maxlength="200" placeholder="예: 기획, 조사"></label>
+          <div class="span2 form-end"><button class="btn primary" type="submit">추가</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>할 일 목록</h2>
+        <div class="filters">
+          <input type="search" id="fQ" placeholder="🔍 제목·태그 검색" aria-label="검색">
+          <select id="fStatus" aria-label="상태"><option value="">상태 전체</option><option value="todo">진행 중</option><option value="done">완료</option></select>
+          <select id="fPriority" aria-label="우선순위"><option value="">우선순위 전체</option><option value="1">높음</option><option value="2">보통</option><option value="3">낮음</option></select>
+          <select id="fTag" aria-label="태그"><option value="">태그 전체</option></select>
+          <select id="fSort" aria-label="정렬">
+            <option value="due_date">마감일</option><option value="priority">우선순위</option><option value="est_minutes">예상 시간</option><option value="created_at">등록 순</option><option value="title">제목</option>
+          </select>
+          <select id="fDir" aria-label="정렬 방향"><option value="asc">오름차순</option><option value="desc">내림차순</option></select>
+        </div>
+        <p class="sort-note" id="sortNote"></p>
+        <ul class="tasks" id="taskList"></ul>
+      </div>
+
+      <div class="card" id="runCard">
+        <h2>실행 기록 남기기</h2>
+        <p class="muted">계획은 그대로 두고, 실제로 한 시간과 막힌 이유를 따로 기록해요. 시각은 한국 시간이에요.</p>
+        <form id="runForm" class="grid-form">
+          <label class="span2">어떤 할 일? <select name="task_id" id="runTask" required></select></label>
+          <label>시작 <input type="datetime-local" name="started_at" required></label>
+          <label>끝 <input type="datetime-local" name="ended_at" required></label>
+          <label>실제 시간(분) <input type="number" name="minutes" min="0" max="100000" placeholder="비우면 자동 계산"></label>
+          <label>막힘 사유 (없으면 비우기) <input name="blocker" maxlength="300"></label>
+          <div class="span2 form-end"><button class="btn primary" type="submit">기록 저장</button></div>
+        </form>
+        <h3 class="sub">기록 목록</h3>
+        <ul class="runs" id="runList"></ul>
+      </div>
+    </section>
+
+    <!-- 3. 회고 -->
+    <section class="panel" data-panel="see" hidden>
+      <div class="card">
+        <h2>회고</h2>
+        <p class="muted" id="retroMeta"></p>
+        <div class="metrics" id="metrics"></div>
+        <p class="muted small">숫자를 누르면 그 숫자가 나온 기록을 보여 줘요.</p>
+        <div class="evidence" id="evidence" hidden>
+          <h3 id="evTitle"></h3>
+          <ul id="evList"></ul>
+        </div>
+      </div>
+      <div class="card">
+        <h2>다음 계획에 반영할 개선점</h2>
+        <form id="retroForm" class="inline-form">
+          <input name="improvement" maxlength="200" placeholder="예: 조사 작업은 예상 시간을 1.5배로 잡는다" required>
+          <button class="btn primary" type="submit">회고 저장</button>
+        </form>
+        <ul class="retros" id="retroList"></ul>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg">
+    <form id="dlgForm" method="dialog" class="dlg">
+      <h3 id="dlgTitle"></h3>
+      <div id="dlgBody" class="grid-form"></div>
+      <div class="dlg-actions">
+        <button type="button" class="btn ghost" id="dlgCancel">취소</button>
+        <button type="submit" class="btn primary" id="dlgOk">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="wrap foot">데이터는 Cloudflare D1 서버 데이터베이스에 저장돼요 · 날짜는 한국 시간 기준 · 시간 단위는 분</footer>
+  <script src="app.js"></script>
+</body>
+</html>

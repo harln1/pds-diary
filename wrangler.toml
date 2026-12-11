@@ -1,0 +1,14 @@
+name = "pds-diary"
+main = "src/index.js"
+compatibility_date = "2025-10-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pds-diary"
+# Cloudflare 대시보드에서 D1 데이터베이스를 만든 뒤 나오는 ID (비밀값 아님)
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

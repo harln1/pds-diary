@@ -1,0 +1,55 @@
+{
+  "schema": "pds-schema-v2",
+  "description": "Plan-Do-See 다이어리 데이터 계약. 계획(Plan)과 실행(Do)을 분리 저장하고, 회고(See)는 근거 기록 ID와 함께 계산한다.",
+  "storage": "Cloudflare D1 (SQLite)",
+  "rules": {
+    "date": "YYYY-MM-DD, 서울(Asia/Seoul) 기준 날짜",
+    "timestamp": "UTC ISO 8601 (예: 2026-12-11T01:00:00.000Z), 화면에는 서울 시간으로 표시",
+    "time_unit": "분(minutes), 정수",
+    "priority": "1=높음, 2=보통, 3=낮음",
+    "delete": "할 일은 deleted_at을 채우는 소프트 삭제, 목록·집계에서 제외",
+    "id": "정수 자동 증가, 수정해도 바뀌지 않음"
+  },
+  "tables": {
+    "plans": {
+      "id": "integer pk", "title": "text 1~100", "start_date": "date", "end_date": "date (>= start_date)",
+      "priority": "1|2|3", "success_criteria": "text 1~300", "est_minutes": "integer >= 0",
+      "from_retro_id": "retros.id | null (어떤 회고의 개선점을 반영했는지)", "improvement": "text | null (반영한 개선점 사본)",
+      "version": "integer, 수정마다 +1", "created_at": "timestamp", "updated_at": "timestamp"
+    },
+    "plan_revisions": {
+      "id": "integer pk", "plan_id": "plans.id", "version": "integer", "snapshot": "JSON (그 버전의 계획 값 전체)",
+      "changed_at": "timestamp", "unique": ["plan_id", "version"],
+      "note": "v1은 최초 계획. 계획을 고쳐도 기존 행은 수정·삭제하지 않는다."
+    },
+    "tasks": {
+      "id": "integer pk", "plan_id": "plans.id", "title": "text 1~120", "due_date": "date", "priority": "1|2|3",
+      "tags": "쉼표 구분 text (API에서는 배열)", "est_minutes": "integer >= 0", "status": "todo|done",
+      "done_at": "timestamp | null", "deleted_at": "timestamp | null", "created_at": "timestamp", "updated_at": "timestamp"
+    },
+    "completions": {
+      "id": "integer pk", "task_id": "tasks.id UNIQUE", "idempotency_key": "text UNIQUE [A-Za-z0-9_-]{8,80}", "completed_at": "timestamp",
+      "note": "INSERT OR IGNORE. 같은 할 일을 여러 번 완료 요청해도 완료 기록은 1건. 완료 취소 시 행을 지운다."
+    },
+    "runs": {
+      "id": "integer pk", "task_id": "tasks.id", "started_at": "timestamp", "ended_at": "timestamp (> started_at)",
+      "minutes": "integer >= 0, 비우면 종료-시작으로 계산", "blocker": "text | '' (막힌 이유)", "created_at": "timestamp",
+      "note": "실행 기록은 계획·할 일의 예상 값을 바꾸지 않는다."
+    },
+    "retros": {
+      "id": "integer pk", "plan_id": "plans.id", "summary": "JSON (저장 시점의 회고 집계)", "improvement": "text 1~300", "created_at": "timestamp"
+    }
+  },
+  "retro_aggregation": {
+    "planned": "삭제되지 않은 할 일 수",
+    "done": "status=done 인 할 일 수",
+    "delayed": "done이 아니고 due_date < 서울 기준 오늘",
+    "blocked": "blocker가 비어 있지 않은 실행 기록이 1건 이상인 할 일 수",
+    "estimated_minutes": "할 일 est_minutes 합",
+    "actual_minutes": "실행 기록 minutes 합",
+    "diff_minutes": "actual - estimated",
+    "empty": "대상이 없으면 모두 0",
+    "evidence": "각 값마다 근거가 된 tasks.id 또는 runs.id 목록을 함께 반환"
+  },
+  "export": "GET /api/export → 모든 테이블을 담은 JSON 파일 하나 (pds-diary-export-YYYY-MM-DD.json)"
+}

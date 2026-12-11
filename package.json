@@ -1,0 +1,9 @@
+{
+  "name": "pds-diary",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --no-warnings tests/api.test.mjs",
+    "dev": "node --no-warnings tests/dev-server.mjs 8787 local.db"
+  }
+}
