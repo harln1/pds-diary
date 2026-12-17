@@ -1,0 +1,12 @@
+name: seed-real-data
+on:
+  push:
+    paths: ['scripts/seed-real.mjs']
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/seed-real.mjs
