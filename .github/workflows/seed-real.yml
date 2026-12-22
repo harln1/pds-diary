@@ -1,7 +1,7 @@
 name: seed-real-data
 on:
   push:
-    paths: ['scripts/seed-real.mjs', 'scripts/seed-retro.mjs']
+    paths: ['scripts/day1.mjs']
 jobs:
   seed:
     runs-on: ubuntu-latest
@@ -9,4 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/seed-real.mjs && node scripts/seed-retro.mjs
+      - run: node scripts/day1.mjs
