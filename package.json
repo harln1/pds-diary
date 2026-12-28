@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --no-warnings tests/api.test.mjs && node --no-warnings tests/auth.test.mjs",
+    "test": "node --no-warnings tests/api.test.mjs && node --no-warnings tests/auth.test.mjs && node --no-warnings tests/passkey.test.mjs",
     "dev": "node --no-warnings tests/dev-server.mjs 8787 local.db"
   }
 }
