@@ -18,7 +18,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
-      const res = await handleApi(request, env.DB);
+      const res = await handleApi(request, env.DB, { env });
       return withHeaders(res, { 'cache-control': 'no-store' });
     }
     const res = await env.ASSETS.fetch(request);

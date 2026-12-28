@@ -116,3 +116,18 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .m0 { margin: 0 !important; }
 .full { grid-column: 1 / -1; }
 [hidden] { display: none !important; }
+/* 7번: 로그인 화면 */
+.auth { display: flex; justify-content: center; padding-top: 24px; }
+.auth-card { width: 100%; max-width: 420px; }
+.auth-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+.auth-tabs button { flex: 1; padding: 10px; border: 1px solid var(--line, #ddd); background: transparent; color: inherit; border-radius: 10px; font: inherit; cursor: pointer; }
+.auth-tabs button[aria-selected="true"] { background: var(--accent, #2f6b57); color: #fff; border-color: transparent; }
+.grid-form.one { grid-template-columns: 1fr; }
+.who { align-self: center; font-weight: 600; }
+.status.err { color: #c0392b; }
+.danger-zone { margin-top: 24px; }
+.btn.danger { background: #c0392b; color: #fff; border-color: #c0392b; }
+table.daily { width: 100%; border-collapse: collapse; }
+table.daily th, table.daily td { padding: 8px; border-bottom: 1px solid var(--line, #ddd); text-align: right; }
+table.daily th:first-child, table.daily td:first-child { text-align: left; }
+table.daily tfoot td { font-weight: 700; }

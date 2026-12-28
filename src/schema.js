@@ -13,7 +13,8 @@ export const SCHEMA = [
     improvement TEXT NOT NULL DEFAULT '',
     version INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    user_id INTEGER REFERENCES users(id)
   )`,
   `CREATE TABLE IF NOT EXISTS plan_revisions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -59,6 +60,26 @@ export const SCHEMA = [
     improvement TEXT NOT NULL,
     created_at TEXT NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    password_changed_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`,
   `CREATE INDEX IF NOT EXISTS idx_tasks_plan ON tasks(plan_id)`,
   `CREATE INDEX IF NOT EXISTS idx_runs_task ON runs(task_id)`
+];
+
+// 7번에서 추가: 6번 때 만든 plans 테이블에는 user_id 칸이 없으므로, 없을 때만 추가
+export const MIGRATIONS = [
+  { check: "SELECT COUNT(*) AS n FROM pragma_table_info('plans') WHERE name = 'user_id'", sql: 'ALTER TABLE plans ADD COLUMN user_id INTEGER REFERENCES users(id)' },
+  { check: "SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'idx_plans_user'", sql: 'CREATE INDEX idx_plans_user ON plans(user_id)' }
 ];

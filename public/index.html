@@ -9,7 +9,7 @@
   <script src="theme.js"></script>
 </head>
 <body>
-  <div class="notice" role="note">🔓 지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요</div>
+  <div class="notice" role="note">🔒 로그인한 사람만 자기 기록을 볼 수 있어요. 다른 계정의 기록은 서버가 보여 주지 않아요.</div>
 
   <header class="wrap top">
     <div>
@@ -18,10 +18,30 @@
     </div>
     <div class="top-tools">
       <button type="button" class="btn ghost" id="themeBtn">🌙 어둡게</button>
-      <a class="btn ghost" id="exportBtn" href="/api/export" download>⬇ 전체 내보내기</a>
+      <span class="who" id="who" hidden></span>
+      <a class="btn ghost" id="exportBtn" href="/api/export" download hidden>⬇ 내 자료 내보내기</a>
+      <button type="button" class="btn ghost" id="pwBtn" hidden>비밀번호 바꾸기</button>
+      <button type="button" class="btn ghost" id="logoutBtn" hidden>로그아웃</button>
     </div>
   </header>
 
+  <section class="wrap auth" id="authView" hidden>
+    <div class="card auth-card">
+      <div class="auth-tabs" role="tablist">
+        <button type="button" role="tab" id="loginTab" aria-selected="true">로그인</button>
+        <button type="button" role="tab" id="registerTab" aria-selected="false">회원 가입</button>
+      </div>
+      <form id="authForm" class="grid-form one" autocomplete="on">
+        <label>아이디 <input name="username" id="authUser" autocomplete="username" maxlength="20" required placeholder="영어 소문자·숫자·_ 3~20자"></label>
+        <label>비밀번호 <input type="password" name="password" id="authPw" autocomplete="current-password" minlength="8" maxlength="72" required placeholder="8자 이상"></label>
+        <button class="btn primary" type="submit" id="authBtn">로그인</button>
+        <p class="status err" id="authMsg" role="alert"></p>
+      </form>
+      <p class="muted small">비밀번호는 복원할 수 없는 값(PBKDF2)으로만 저장돼요.</p>
+    </div>
+  </section>
+
+  <div id="appView" hidden>
   <nav class="wrap tabs" role="tablist" aria-label="단계">
     <button type="button" role="tab" data-tab="plan" aria-selected="true">1. 계획 <small>Plan</small></button>
     <button type="button" role="tab" data-tab="do" aria-selected="false">2. 할 일·실행 <small>Do</small></button>
@@ -115,8 +135,19 @@
         </form>
         <ul class="retros" id="retroList"></ul>
       </div>
+      <div class="card">
+        <h2>5일 관찰: 하루 예상 대비 실제 시간</h2>
+        <p class="muted small" id="dailyRule"></p>
+        <table class="daily"><thead><tr><th>날짜</th><th>완료한 할 일 예상(분)</th><th>실제(분)</th><th>비율</th></tr></thead><tbody id="dailyBody"></tbody><tfoot id="dailyFoot"></tfoot></table>
+      </div>
     </section>
+    <div class="card danger-zone">
+      <h2>계정 삭제</h2>
+      <p class="muted">계정을 지우면 내 계획·할 일·실행 기록·회고가 모두 함께 지워지고 되돌릴 수 없어요. 먼저 "내 자료 내보내기"로 저장해 두세요.</p>
+      <button type="button" class="btn danger" id="deleteAccBtn">계정과 내 자료 모두 지우기</button>
+    </div>
   </main>
+  </div>
 
   <dialog id="dlg">
     <form id="dlgForm" method="dialog" class="dlg">

@@ -5,8 +5,13 @@ import { handleApi, resetReady } from '../src/api.js';
 
 const results = [];
 let db;
+let cookie = '';
 async function call(method, path, body) {
-  const res = await handleApi(new Request('http://x' + path, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }), db, { allowTodayParam: true });
+  const headers = { 'content-type': 'application/json' };
+  if (cookie) headers.cookie = cookie;
+  const res = await handleApi(new Request('http://x' + path, { method, headers, body: body ? JSON.stringify(body) : undefined }), db, { allowTodayParam: true });
+  const sc = res.headers.get('set-cookie');
+  if (sc) cookie = sc.split(';')[0];
   return { status: res.status, data: await res.json(), headers: res.headers };
 }
 async function t(id, name, fn) {
@@ -15,6 +20,7 @@ async function t(id, name, fn) {
 }
 
 db = makeD1(); resetReady();
+await call('POST', '/api/auth/register', { username: 't06user', password: 'test-pass-1234' });
 const plan0 = { title: '팀플 티켓팅 기획 준비', start_date: '2026-12-08', end_date: '2026-12-21', priority: 1, success_criteria: '기획서 초안과 DB 설계를 팀에 공유', est_minutes: 900 };
 let plan, tasks = [];
 
@@ -163,6 +169,7 @@ await t('C35', '다시 읽어도 ID·날짜·값·단위가 같음 (DB 파일 �
   const file = '/tmp/pds-persist-test.db';
   try { (await import('node:fs')).unlinkSync(file); } catch (e) {}
   db = makeD1(file); resetReady();
+  await call('POST', '/api/auth/register', { username: 'persist', password: 'test-pass-1234' });
   const p = (await call('POST', '/api/plans', plan0)).data;
   const tk = (await call('POST', '/api/tasks', { plan_id: p.id, title: '유지 확인', due_date: '2026-12-15', priority: 2, tags: 'a', est_minutes: 45 })).data;
   const run = (await call('POST', '/api/runs', { task_id: tk.id, started_at: '2026-12-11T09:00:00+09:00', ended_at: '2026-12-11T09:45:00+09:00' })).data;

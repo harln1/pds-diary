@@ -28,6 +28,7 @@
   async function api(path, opts = {}) {
     const res = await fetch(path, { headers: { 'content-type': 'application/json' }, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && !path.startsWith('/api/auth/')) { showAuth('로그인이 끝났어요. 다시 로그인해 주세요.'); throw new Error('로그인이 필요해요'); }
     if (!res.ok) throw new Error(data.message || '요청이 실패했어요');
     return data;
   }
@@ -256,6 +257,17 @@
         m('actual_runs', '차이 (실제 − 예상)', (diff > 0 ? '+' : '') + fmtMin(diff), 'diff')));
     $('evidence').hidden = true;
     loadRetros();
+    loadDaily();
+  }
+  async function loadDaily() {
+    const d = await api('/api/daily');
+    $('dailyRule').textContent = '계산: ' + d.rule;
+    $('dailyBody').replaceChildren(...(d.days.length ? d.days.map((x) => h('tr', {},
+      h('td', {}, x.date), h('td', {}, x.est), h('td', {}, x.actual),
+      h('td', {}, x.ratio === null ? '결측' : x.ratio + '%' + (x.outlier ? ' (이상값)' : '')))) : [h('tr', {}, h('td', { colspan: '4' }, '아직 완료한 할 일이 없어요.'))]));
+    $('dailyFoot').replaceChildren(
+      h('tr', {}, h('td', {}, '합계'), h('td', {}, d.total.est), h('td', {}, d.total.actual), h('td', {}, d.total.ratio === null ? '-' : d.total.ratio + '%')),
+      h('tr', {}, h('td', {}, '하루 비율 평균'), h('td', {}, ''), h('td', {}, ''), h('td', {}, d.average_ratio === null ? '-' : d.average_ratio + '%')));
   }
   async function showEvidence(key, label, kind, btn) {
     document.querySelectorAll('.metric').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
@@ -327,9 +339,59 @@
     themeLabel();
   });
 
+  /* ---------- 로그인 ---------- */
+  let authMode = 'login';
+  function setAuthMode(mode) {
+    authMode = mode;
+    $('loginTab').setAttribute('aria-selected', String(mode === 'login'));
+    $('registerTab').setAttribute('aria-selected', String(mode === 'register'));
+    $('authBtn').textContent = mode === 'login' ? '로그인' : '가입하고 시작하기';
+    $('authPw').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
+    $('authMsg').textContent = '';
+  }
+  $('loginTab').addEventListener('click', () => setAuthMode('login'));
+  $('registerTab').addEventListener('click', () => setAuthMode('register'));
+  function showAuth(msg) {
+    $('appView').hidden = true; $('authView').hidden = false;
+    setAuthMode('login');
+    ['who', 'exportBtn', 'pwBtn', 'logoutBtn'].forEach((i) => { $(i).hidden = true; });
+    $('authMsg').textContent = msg || '';
+  }
+  function showApp(user) {
+    $('authView').hidden = true; $('appView').hidden = false;
+    $('who').textContent = '👤 ' + user.username;
+    ['who', 'exportBtn', 'pwBtn', 'logoutBtn'].forEach((i) => { $(i).hidden = false; });
+    loadPlans().catch((e) => say('데이터를 불러오지 못했어요: ' + e.message, true));
+  }
+  $('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = { username: $('authUser').value.trim().toLowerCase(), password: $('authPw').value };
+    try {
+      const r = await api('/api/auth/' + (authMode === 'login' ? 'login' : 'register'), { method: 'POST', body });
+      $('authPw').value = '';
+      showApp(r.user);
+    } catch (err) { $('authMsg').textContent = err.message; }
+  });
+  $('logoutBtn').addEventListener('click', async () => {
+    try { await api('/api/auth/logout', { method: 'POST', body: {} }); } catch (e) {}
+    plans = []; planId = null;
+    showAuth('로그아웃했어요.');
+  });
+  $('pwBtn').addEventListener('click', () => {
+    openDialog('비밀번호 바꾸기 (바꾸면 다른 기기 로그인은 모두 풀려요)', [
+      h('label', { class: 'span2' }, '지금 비밀번호', h('input', { name: 'current_password', type: 'password', autocomplete: 'current-password', required: true })),
+      h('label', { class: 'span2' }, '새 비밀번호 (8자 이상)', h('input', { name: 'new_password', type: 'password', autocomplete: 'new-password', minlength: '8', maxlength: '72', required: true }))
+    ], async (data) => { await api('/api/auth/password', { method: 'POST', body: data }); say('비밀번호를 바꿨어요.'); });
+  });
+  $('deleteAccBtn').addEventListener('click', () => {
+    openDialog('계정 삭제: 내 모든 기록이 함께 지워지고 되돌릴 수 없어요', [
+      h('label', { class: 'span2' }, '확인을 위해 비밀번호를 입력하세요', h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true }))
+    ], async (data) => { await api('/api/auth/account', { method: 'DELETE', body: data }); plans = []; planId = null; showAuth('계정과 자료를 모두 지웠어요.'); });
+  });
+
   /* ---------- 시작 ---------- */
   themeLabel();
   $('taskForm').due_date.value = kstToday();
   setRunDefaults();
-  loadPlans().catch((e) => say('데이터를 불러오지 못했어요: ' + e.message, true));
+  fetch('/api/auth/me').then((r) => (r.ok ? r.json() : null)).then((d) => (d ? showApp(d.user) : showAuth())).catch(() => showAuth());
 })();
